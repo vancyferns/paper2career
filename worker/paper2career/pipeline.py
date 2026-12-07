@@ -73,7 +73,7 @@ def looks_like_classifieds(path: Path) -> bool:
         img = img.convert("RGB")
         if img.width < 1600:
             img = img.resize((img.width * 2, img.height * 2))
-    text = " ".join(l.text for l in ocr.ocr_image(img))
+    text = ocr.ocr_text(img)
     hits = len(CLASSIFIED_MARKERS.findall(text))
     log.info("  %s: %d classifieds markers", path.name, hits)
     return hits >= 2

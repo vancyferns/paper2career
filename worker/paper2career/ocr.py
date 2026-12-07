@@ -52,6 +52,18 @@ def ocr_image(image: Image.Image) -> list[OcrLine]:
     raise RuntimeError(f"Unknown OCR_ENGINE {engine!r}")
 
 
+def ocr_text(image: Image.Image) -> str:
+    """Fast plain-text OCR without bounding-box extraction, used for page pre-screening."""
+    engine = available_engine()
+    if engine == "tesseract":
+        import pytesseract
+
+        if os.environ.get("TESSERACT_CMD"):
+            pytesseract.pytesseract.tesseract_cmd = os.environ["TESSERACT_CMD"]
+        return pytesseract.image_to_string(image.convert("L"), config="--psm 3")
+    return " ".join(l.text for l in ocr_image(image))
+
+
 def ocr_file(path: Path) -> list[OcrLine]:
     if path.suffix.lower() == ".pdf":
         return pdf_lines(path)

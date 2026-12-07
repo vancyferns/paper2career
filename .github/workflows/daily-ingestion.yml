@@ -30,7 +30,7 @@ concurrency:
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: worker
@@ -83,12 +83,13 @@ jobs:
         run: python -m pytest -q
 
       - name: Run ingestion
-        timeout-minutes: 15
+        timeout-minutes: 22
         env:
           USE_LOCAL_DB: "true"
           AUTO_PUBLISH: "true"
           OCR_ENGINE: tesseract
           OMP_THREAD_LIMIT: "2"
+          LOOKBACK_DAYS: "2"
           RETENTION_DAYS: "2"
           INPUT_DATE: ${{ inputs.date }}
           INPUT_PAGES: ${{ inputs.pages }}
