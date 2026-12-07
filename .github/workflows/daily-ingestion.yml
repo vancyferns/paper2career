@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       date:
-        description: "Edition date (YYYY-MM-DD). Empty = last LOOKBACK_DAYS days"
+        description: "Edition date (YYYY-MM-DD). Empty = today only"
         required: false
       pages:
         description: "Comma-separated page numbers to process (skips classifieds detection)"
@@ -89,8 +89,8 @@ jobs:
           AUTO_PUBLISH: "true"
           OCR_ENGINE: tesseract
           OMP_THREAD_LIMIT: "2"
-          LOOKBACK_DAYS: "2"
-          RETENTION_DAYS: "2"
+          LOOKBACK_DAYS: "1"
+          RETENTION_DAYS: "1"
           INPUT_DATE: ${{ inputs.date }}
           INPUT_PAGES: ${{ inputs.pages }}
           TRIGGER: ${{ github.event_name }}

@@ -32,8 +32,8 @@ class Settings:
     user_agent: str = "Paper2Career/0.1 (+newspaper job discovery; respects robots.txt)"
     request_delay_seconds: float = float(os.environ.get("REQUEST_DELAY_SECONDS", "1.5"))
 
-    # How many days back to look for unprocessed editions on each run.
-    lookback_days: int = int(os.environ.get("LOOKBACK_DAYS", "3"))
+    # How many days back to look for unprocessed editions on each run (1 = today only).
+    lookback_days: int = int(os.environ.get("LOOKBACK_DAYS", "1"))
     download_dir: Path = Path(os.environ.get("DOWNLOAD_DIR", Path(__file__).resolve().parent.parent / "downloads"))
 
     # Records below this extraction confidence are always held for review.

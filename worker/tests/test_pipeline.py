@@ -383,3 +383,30 @@ def test_export_static_writes_compact_published_bundle(tmp_path, monkeypatch):
     assert (out_dir / "crops" / "cr_keep.jpg").exists()
     assert not (out_dir / "crops" / "cr_drop.jpg").exists()
 
+
+def test_prune_retention_days_1_keeps_only_today(tmp_path):
+    from datetime import datetime, timedelta
+
+    today_d = datetime.now(pipeline.IST).date()
+    yest_d = today_d - timedelta(days=1)
+
+    repo = LocalRepository(tmp_path / "db.json")
+    repo.create("editions", f"ed_oheraldo-{today_d}", {"publication_date": today_d.isoformat(), "status": "PROCESSED"})
+    repo.create("editions", f"ed_oheraldo-{yest_d}", {"publication_date": yest_d.isoformat(), "status": "PROCESSED"})
+    repo.create("jobs", "job_today", {"title": "Today", "last_seen_at": today_d.isoformat()})
+    repo.create("jobs", "job_yest", {"title": "Yesterday", "last_seen_at": yest_d.isoformat()})
+    repo.save_crop("cr_today", b"t")
+    repo.save_crop("cr_yest", b"y")
+    repo.create("job_appearances", "ap_today", {"job_id": "job_today", "publication_date": today_d.isoformat(), "crop_file_id": "cr_today"})
+    repo.create("job_appearances", "ap_yest", {"job_id": "job_yest", "publication_date": yest_d.isoformat(), "crop_file_id": "cr_yest"})
+
+    res = Ingestor(repo).prune_older_than(days=1)
+    assert res["pruned_jobs"] == 1
+    assert res["pruned_appearances"] == 1
+    assert res["pruned_crops"] == 1
+    assert res["pruned_editions"] == 1
+    assert [j["$id"] for j in repo.all("jobs")] == ["job_today"]
+    assert [a["$id"] for a in repo.all("job_appearances")] == ["ap_today"]
+    assert not (tmp_path / "crops" / "cr_yest.jpg").exists()
+    assert (tmp_path / "crops" / "cr_today.jpg").exists()
+
