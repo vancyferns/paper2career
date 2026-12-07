@@ -44,9 +44,14 @@ class Settings:
         default_factory=lambda: os.environ.get("AUTO_PUBLISH", "false").lower() in ("1", "true", "yes")
     )
 
+    # Force local JSON store even if Appwrite credentials are present in env.
+    use_local_db: bool = field(
+        default_factory=lambda: os.environ.get("USE_LOCAL_DB", "false").lower() in ("1", "true", "yes")
+    )
+
     @property
     def appwrite_configured(self) -> bool:
-        return bool(self.appwrite_endpoint and self.appwrite_project_id and self.appwrite_api_key)
+        return not self.use_local_db and bool(self.appwrite_endpoint and self.appwrite_project_id and self.appwrite_api_key)
 
 
 settings = Settings()

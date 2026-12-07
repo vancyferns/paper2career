@@ -1,4 +1,4 @@
-const CACHE_NAME = 'paper2career-v3';
+const CACHE_NAME = 'paper2career-v4';
 const CORE_ASSETS = [
   './',
   './index.html',

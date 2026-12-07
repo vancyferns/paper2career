@@ -191,6 +191,13 @@ class Ingestor:
                 if self.repo.delete("editions", e["$id"]):
                     pruned_editions += 1
 
+        # 4. Keep recent ingestion_runs (up to 14 days) so status history stays concise
+        runs_cutoff = (datetime.now(IST).date() - timedelta(days=max(days, 14))).isoformat()
+        for r in self.repo.all("ingestion_runs", limit=1000):
+            started = (r.get("started_at") or "")[:10]
+            if started and started <= runs_cutoff:
+                self.repo.delete("ingestion_runs", r["$id"])
+
         res = {
             "cutoff": cutoff,
             "pruned_crops": pruned_crops,

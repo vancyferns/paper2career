@@ -9,3 +9,4 @@ node_modules/
 frontend/dist/
 frontend/.env
 frontend/.env.local
+_data_dist/

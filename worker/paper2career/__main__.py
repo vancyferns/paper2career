@@ -53,6 +53,10 @@ def main(argv: list[str] | None = None) -> int:
     exp = sub.add_parser("export-demo")
     exp.add_argument("--out", type=Path, default=ROOT.parent / "frontend" / "public" / "demo-data.json")
 
+    exp_s = sub.add_parser("export-static", help="export compact static data.json, local_db.json, and crops for CDN hosting")
+    exp_s.add_argument("--out-dir", type=Path, default=ROOT.parent / "_data_dist")
+    exp_s.add_argument("--no-local-state", action="store_true", help="omit worker local_db.json state file")
+
     sync = sub.add_parser("sync-to-appwrite", help="push local database rows and crops to Appwrite Cloud")
     sync.add_argument("--local-db", type=Path, default=ROOT / "data" / "local_db.json")
     sync.add_argument("--crops-dir", type=Path, default=ROOT / "data" / "crops")
@@ -138,6 +142,73 @@ def main(argv: list[str] | None = None) -> int:
                 if f.stem in wanted:
                     shutil.copy2(f, crops_dst / f.name)
             print(f"Copied evidence crops to {crops_dst}")
+        return 0
+
+    if args.cmd == "export-static":
+        import shutil
+        out_dir = args.out_dir
+        if out_dir.exists():
+            shutil.rmtree(out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+
+        jobs = sorted(
+            (
+                {k: v for k, v in j.items() if k != "search_text"}
+                for j in repo.all("jobs")
+                if j.get("review_status") == "published"
+            ),
+            key=lambda j: j.get("last_seen_at") or "",
+            reverse=True,
+        )
+        pub_job_ids = {j["$id"] for j in jobs}
+        appearances = sorted(
+            (a for a in repo.all("job_appearances") if a.get("job_id") in pub_job_ids),
+            key=lambda a: a.get("publication_date") or "",
+            reverse=True,
+        )
+        editions = sorted(
+            repo.all("editions"),
+            key=lambda e: e.get("publication_date") or "",
+            reverse=True,
+        )
+        runs = sorted(
+            repo.all("ingestion_runs"),
+            key=lambda r: r.get("started_at") or "",
+            reverse=True,
+        )[:30]
+
+        payload = {
+            "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "editions": editions,
+            "jobs": jobs,
+            "job_appearances": appearances,
+            "job_revisions": [],
+            "ingestion_runs": runs,
+        }
+        data_file = out_dir / "data.json"
+        data_file.write_text(json.dumps(payload, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+        print(f"Exported {len(jobs)} jobs, {len(appearances)} appearances to {data_file} ({data_file.stat().st_size} bytes)")
+
+        if not args.no_local_state:
+            state_src = getattr(repo, "path", None)
+            state_dst = out_dir / "local_db.json"
+            if state_src and Path(state_src).exists():
+                shutil.copy2(state_src, state_dst)
+            else:
+                raw_state = {t: {r["$id"]: r for r in repo.all(t)} for t in TABLES}
+                state_dst.write_text(json.dumps(raw_state, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+
+        crops_src = getattr(repo, "path", ROOT / "data" / "x").parent / "crops"
+        if crops_src.exists():
+            crops_dst = out_dir / "crops"
+            crops_dst.mkdir(parents=True, exist_ok=True)
+            wanted = {a.get("crop_file_id") for a in appearances if a.get("crop_file_id")}
+            copied = 0
+            for f in crops_src.glob("*.jpg"):
+                if f.stem in wanted:
+                    shutil.copy2(f, crops_dst / f.name)
+                    copied += 1
+            print(f"Copied {copied} evidence crops to {crops_dst}")
         return 0
 
     if args.cmd == "sync-to-appwrite":

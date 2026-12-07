@@ -253,5 +253,5 @@ def open_repository(local_path: Path | None = None) -> Repository:
         return AppwriteRepository(settings.appwrite_endpoint, settings.appwrite_project_id,
                                   settings.appwrite_api_key, settings.database_id)
     path = local_path or (Path(__file__).resolve().parent.parent / "data" / "local_db.json")
-    log.warning("Appwrite not configured; using local store %s", path)
+    log.info("Using local JSON store %s", path)
     return LocalRepository(path)

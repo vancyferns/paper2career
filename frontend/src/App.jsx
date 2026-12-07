@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { DEMO } from './api.js';
 import { useSaved, visit } from './store.js';
 import Feed from './pages/Feed.jsx';
 import JobDetail from './pages/JobDetail.jsx';
@@ -96,12 +95,6 @@ export default function App() {
           <Menu tabs={tabs} route={page} />
         </div>
       </header>
-
-      {DEMO && (
-        <div className="demo-banner" role="note">
-          Demo mode: showing data exported by the worker. Set <code>VITE_APPWRITE_*</code> to use the live database.
-        </div>
-      )}
 
       <main className={`wrap page ${page === 'job' ? 'has-action-bar' : ''}`}>{view}</main>
 

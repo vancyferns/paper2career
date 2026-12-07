@@ -356,3 +356,30 @@ def test_wide_bounding_box_clamped_to_column():
     w = ad.bbox[2] - ad.bbox[0]
     assert w <= 600
 
+
+def test_export_static_writes_compact_published_bundle(tmp_path, monkeypatch):
+    import json
+    from paper2career.__main__ import main
+
+    db_path = tmp_path / "local_db.json"
+    repo = LocalRepository(db_path)
+    repo.create("editions", "ed_1", {"publication_date": "2026-12-07", "status": "PROCESSED"})
+    repo.create("jobs", "job_pub", {"title": "Driver", "review_status": "published", "last_seen_at": "2026-12-07", "search_text": "driver"})
+    repo.create("jobs", "job_priv", {"title": "Draft", "review_status": "needs_review", "last_seen_at": "2026-12-07"})
+    repo.save_crop("cr_keep", b"jpg-keep", public=True)
+    repo.save_crop("cr_drop", b"jpg-drop", public=False)
+    repo.create("job_appearances", "ap_1", {"job_id": "job_pub", "publication_date": "2026-12-07", "crop_file_id": "cr_keep"})
+    repo.create("job_appearances", "ap_2", {"job_id": "job_priv", "publication_date": "2026-12-07", "crop_file_id": "cr_drop"})
+
+    out_dir = tmp_path / "static_out"
+    rc = main(["--local", "--local-db", str(db_path), "export-static", "--out-dir", str(out_dir)])
+    assert rc == 0
+
+    exported = json.loads((out_dir / "data.json").read_text(encoding="utf-8"))
+    assert [j["$id"] for j in exported["jobs"]] == ["job_pub"]
+    assert "search_text" not in exported["jobs"][0]
+    assert [a["$id"] for a in exported["job_appearances"]] == ["ap_1"]
+    assert (out_dir / "local_db.json").exists()
+    assert (out_dir / "crops" / "cr_keep.jpg").exists()
+    assert not (out_dir / "crops" / "cr_drop.jpg").exists()
+

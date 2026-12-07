@@ -15,8 +15,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 log = logging.getLogger("resync_day")
 
 
-def resync_jobs_for_date(target_date_str: str, dry_run: bool = False) -> dict:
-    repo = open_repository()
+def resync_jobs_for_date(target_date_str: str, dry_run: bool = False, local_db: Path | None = None) -> dict:
+    repo = open_repository(local_db)
     target_date = parse_date(target_date_str).date() if isinstance(target_date_str, str) else target_date_str
     iso_date = target_date.isoformat()
 
@@ -123,5 +123,16 @@ def resync_jobs_for_date(target_date_str: str, dry_run: bool = False) -> dict:
 
 
 if __name__ == "__main__":
-    date_arg = sys.argv[1] if len(sys.argv) > 1 else "2026-11-01"
-    resync_jobs_for_date(date_arg)
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("date", nargs="?", default="2026-11-01")
+    ap.add_argument("--local", action="store_true", help="use local JSON store instead of Appwrite")
+    ap.add_argument("--local-db", type=Path, default=Path(__file__).resolve().parent.parent / "data" / "local_db.json")
+    ap.add_argument("--dry-run", action="store_true")
+    cli_args = ap.parse_args()
+    resync_jobs_for_date(
+        cli_args.date,
+        dry_run=cli_args.dry_run,
+        local_db=cli_args.local_db if cli_args.local else None,
+    )
